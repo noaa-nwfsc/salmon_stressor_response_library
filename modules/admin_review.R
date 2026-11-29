@@ -107,7 +107,7 @@ admin_review_server <- function(id, db_conn) {
       arr_country <- safe_arr(sub_row$location_country)
       arr_state <- safe_arr(sub_row$location_state_province)
       arr_deriv <- safe_arr(sub_row$function_derivation)
-
+      
       # ── Pull Live DB Choices & Merge with Submitted Values ──
       choices_article_type <- unique(c(safe_val(sub_row$article_type), get_distinct("article_type")))
       choices_response <- unique(c(safe_val(sub_row$response), get_distinct("response")))
@@ -121,7 +121,7 @@ admin_review_server <- function(id, db_conn) {
       choices_country <- unique(c(arr_country, get_distinct_array("location_country")))
       choices_state <- unique(c(arr_state, get_distinct_array("location_state_province")))
       choices_deriv <- unique(c(arr_deriv, get_distinct_array("function_derivation")))
-
+      
       showModal(modalDialog(
         title = paste("Reviewing Submission ID:", sid, "| From:", safe_val(sub_row$submitter_name)),
         size = "xl",
@@ -144,10 +144,10 @@ admin_review_server <- function(id, db_conn) {
           h4("Uploaded Data & Files", style = "border-bottom: 1px solid #ddd; padding-bottom: 5px;"),
           fluidRow(
             column(12, 
-              div(style = "margin-bottom: 15px;", 
-                downloadButton(ns("dl_csv"), "Download CSV Data", class = "btn-info"),
-                uiOutput(ns("rev_pdf_ui"), inline = TRUE, style = "margin-left: 10px;")
-              )
+                   div(style = "margin-bottom: 15px;", 
+                       downloadButton(ns("dl_csv"), "Download CSV Data", class = "btn-info"),
+                       uiOutput(ns("rev_pdf_ui"), inline = TRUE, style = "margin-left: 10px;")
+                   )
             )
           ),
           fluidRow(
@@ -200,7 +200,7 @@ admin_review_server <- function(id, db_conn) {
         ),
         
         footer = tagList(
-          actionButton(ns("reject_sub"), "❌ Reject", class = "btn-danger", style = "float: left;"),
+          actionButton(ns("reject_sub"), "❌ Reject", class = "btn-danger me-auto"),
           modalButton("Cancel"),
           actionButton(ns("approve_sub"), "✅ Approve & Publish", class = "btn-success")
         )
@@ -267,7 +267,7 @@ admin_review_server <- function(id, db_conn) {
         "
         
         cit_json <- if (is.null(sub_row$citations) || is.na(sub_row$citations)) "[]" else as.character(sub_row$citations)
-
+        
         dbExecute(db_conn, query_insert, params = list(
           new_article_id, input$rev_title, input$rev_article_type, input$rev_stressor, input$rev_broad_stressor, input$rev_metric,
           input$rev_response, to_pg_array(input$rev_species), to_pg_array(input$rev_latin), to_pg_array(input$rev_life),
