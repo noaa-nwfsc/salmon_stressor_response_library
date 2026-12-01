@@ -19,11 +19,16 @@ submit_relationship_ui <- function(id) {
       
       fluidRow(
         column(8, offset = 2,
-          h2("Submit a Relationship", style = "text-align: center; color: #6082B6;"),
-          p("Use the form below to suggest a new relationship between a stressor and a response. This submission will be placed in a queue for our team to review before being published to the live database.", style = "text-align: center; color: #555;"),
-          div(style = "text-align: center; margin-bottom: 25px;",
-            actionButton(ns("show_readme"), "ℹ️ Formatting Guide (Read Me)", class = "btn-info")
-          )
+               h2("Submit a Relationship", style = "text-align: center; color: #5577ab;"),
+               p("Use the form below to suggest a new relationship between a stressor and a response. This submission will be placed in a queue for our team to review before being published to the live database.", style = "text-align: center; color: #555;"),
+               div(style = "text-align: center; margin-bottom: 25px;",
+                   actionButton(
+                     ns("show_readme"), 
+                     "ℹ️ Formatting Guide (Read Me)", 
+                     class = "btn-info",
+                     style = "background-color: #1b809e; border-color: #1b809e; color: #ffffff;"
+                   )
+               )
         )
       ),
       
@@ -45,7 +50,7 @@ submit_relationship_ui <- function(id) {
       ),
       fluidRow(
         column(8, offset = 2, textInput(ns("title"), "Article Title *", placeholder = "Format: Author et al. Year: Function description", width = "100%"),
-        uiOutput(ns("title_warning"))
+               uiOutput(ns("title_warning"))
         )
       ),
       fluidRow(
@@ -60,7 +65,13 @@ submit_relationship_ui <- function(id) {
           strong("Data Uploads"),
           div(id = ns("csv_wrapper"), customFileInput(ns("sr_csv_file"), "Optional: Stressor-Response Curve Data CSV", accept = ".csv")),
           uiOutput(ns("csv_validation_status")),
-          downloadButton(ns("download_csv_template"), "Download CSV Template", class = "btn btn-info mb-2"),
+          downloadButton(
+            ns("download_csv_template"), 
+            "Download CSV Template", 
+            icon = NULL,
+            class = "btn btn-info mb-2",
+            style = "background-color: #1b809e; border-color: #1b809e; color: #ffffff;"
+          ),
           hr(),
           div(id = ns("pdf_wrapper"), customFileInput(ns("supporting_pdf"), "Optional: Supporting PDF", accept = c(".pdf", "application/pdf")))
         ))
@@ -112,26 +123,26 @@ submit_relationship_ui <- function(id) {
       ),
       fluidRow(
         column(8, offset = 2,
-          div(
-            id = ns("citation_block_1"),
-            style = "border: 1px solid #e3e3e3; padding: 15px; margin-bottom: 10px; border-radius: 5px; background-color: #fafafa;",
-            textAreaInput(ns("citation_text_1"), "Citation 1 (Text)", placeholder = "e.g., Smith et al. (2020)...", height = "70px", width = "100%"),
-            fluidRow(
-              column(6, textInput(ns("citation_title_1"), "Link Title", placeholder = "e.g., Baker et al. 1995", width = "100%")),
-              column(6, textInput(ns("citation_url_1"), "URL", placeholder = "https://doi.org/...", width = "100%"))
-            )
-          ),
-          tags$div(id = ns("extra_citations_container")) 
+               div(
+                 id = ns("citation_block_1"),
+                 style = "border: 1px solid #e3e3e3; padding: 15px; margin-bottom: 10px; border-radius: 5px; background-color: #fafafa;",
+                 textAreaInput(ns("citation_text_1"), "Citation 1 (Text)", placeholder = "e.g., Smith et al. (2020)...", height = "70px", width = "100%"),
+                 fluidRow(
+                   column(6, textInput(ns("citation_title_1"), "Link Title", placeholder = "e.g., Baker et al. 1995", width = "100%")),
+                   column(6, textInput(ns("citation_url_1"), "URL", placeholder = "https://doi.org/...", width = "100%"))
+                 )
+               ),
+               tags$div(id = ns("extra_citations_container")) 
         )
       ),
       fluidRow(
-        column(8, offset = 2, actionButton(ns("add_citation"), "Add Another Citation", icon = icon("plus"), class = "btn-sm", style = "margin-bottom: 30px;"))
+        column(8, offset = 2, actionButton(ns("add_citation"), "Add Another Citation", class = "btn-sm", style = "margin-bottom: 30px;"))
       ),
       
       # ── Submit Button ──
       fluidRow(
         column(8, offset = 2, align = "center",
-          actionButton(ns("submit_relationship"), "Submit Relationship for Review", class = "btn-primary btn-lg", style = "width: 100%; margin-bottom: 50px; font-weight: bold; background-color: #0073e6; border-color: #0073e6;")
+               actionButton(ns("submit_relationship"), "Submit Relationship for Review", class = "btn-primary btn-lg", style = "width: 100%; margin-bottom: 50px; font-weight: bold; background-color: #0073e6; border-color: #0073e6;")
         )
       )
     )
@@ -167,7 +178,7 @@ submit_relationship_server <- function(id) {
       ))
     })
     
-   # ── Download CSV Template Handler ──
+    # ── Download CSV Template Handler ──
     output$download_csv_template <- downloadHandler(
       filename = function() {
         paste0("SRF_template_", Sys.Date(), ".csv")
@@ -195,7 +206,7 @@ submit_relationship_server <- function(id) {
         }
       }
     )
-
+    
     # ── Populate Dropdowns from Live Database ──
     observe({
       get_distinct <- function(col) {
@@ -210,13 +221,13 @@ submit_relationship_server <- function(id) {
           sort(res$val[res$val != ""])
         }, error = function(e) character(0))
       }
-
+      
       updateSelectizeInput(session, "article_type", choices = get_distinct("article_type"), server = FALSE, options = list(create = TRUE))
       updateSelectizeInput(session, "response", choices = get_distinct("response"), server = FALSE, options = list(create = TRUE))
       updateSelectizeInput(session, "stressor_name", choices = get_distinct("stressor_name"), server = FALSE, options = list(create = TRUE))
       updateSelectizeInput(session, "broad_stressor_name", choices = get_distinct("broad_stressor_name"), server = FALSE, options = list(create = TRUE))
       updateSelectizeInput(session, "specific_stressor_metric", choices = get_distinct("specific_stressor_metric"), server = FALSE, options = list(create = TRUE))
-
+      
       updateSelectizeInput(session, "species_common_name", choices = get_distinct_array("species_common_name"), server = FALSE, options = list(create = TRUE))
       updateSelectizeInput(session, "latin_name", choices = get_distinct_array("latin_name"), server = FALSE, options = list(create = TRUE))
       updateSelectizeInput(session, "life_stages", choices = get_distinct_array("life_stages"), server = FALSE, options = list(create = TRUE))
@@ -224,7 +235,7 @@ submit_relationship_server <- function(id) {
       updateSelectizeInput(session, "location_state_province", choices = get_distinct_array("location_state_province"), server = FALSE, options = list(create = TRUE))
       updateSelectizeInput(session, "function_derivation", choices = get_distinct_array("function_derivation"), server = FALSE, options = list(create = TRUE))
     })
-
+    
     # ── Handle Citations ──
     citation_count <- reactiveVal(1)
     observeEvent(input$add_citation, {
@@ -244,7 +255,7 @@ submit_relationship_server <- function(id) {
         )
       )
     })
-
+    
     # ── CSV Validation ──
     observeEvent(input$sr_csv_file, {
       req(input$sr_csv_file)
@@ -258,7 +269,7 @@ submit_relationship_server <- function(id) {
         }
       })
     })
-        
+    
     # ── Live Duplicate Title Check ──
     observeEvent(input$title, {
       req(nchar(input$title) > 5)
@@ -277,7 +288,7 @@ submit_relationship_server <- function(id) {
         }
       })
     })
-        
+    
     # ── Submit to Staging Database ──
     observeEvent(input$submit_relationship, {
       # Basic required field checks
@@ -285,10 +296,10 @@ submit_relationship_server <- function(id) {
         show_error_modal(session, "Missing Fields", "Please fill out all required fields (Name, Email, and Title).")
         return()
       }
-
+      
       # Initialize empty CSV result
       csv_res <- list(valid = FALSE, data = data.frame())
-        
+      
       # Only validate if a CSV was actually uploaded
       if (!is.null(input$sr_csv_file)) {
         csv_res <- validate_csv_upload(input$sr_csv_file)
@@ -311,7 +322,7 @@ submit_relationship_server <- function(id) {
         }
       }
       citation_json <- if (length(citations_list) > 0) jsonlite::toJSON(citations_list, auto_unbox = TRUE) else "[]"
-
+      
       # Array Helper
       to_pg_array <- function(val) {
         if (is.null(val) || length(val) == 0) return(NA_character_)
@@ -320,7 +331,7 @@ submit_relationship_server <- function(id) {
         if (length(parts) == 0) return(NA_character_)
         paste0("{", paste(sprintf('"%s"', gsub('"', '\\"', parts, fixed = TRUE)), collapse = ","), "}")
       }
-
+      
       # Optional PDF processing
       pdf_binary <- NULL
       pdf_name <- NA_character_
@@ -331,7 +342,7 @@ submit_relationship_server <- function(id) {
           pdf_name <- input$supporting_pdf$name
         }
       }
-
+      
       tryCatch({
         # 1. Insert into staging_submissions RETURNING staging_id
         query <- "
@@ -345,7 +356,7 @@ submit_relationship_server <- function(id) {
           ) VALUES (
             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24::jsonb, $25, $26
           ) RETURNING staging_id;"
-          
+        
         res <- dbGetQuery(db_conn, query, params = list(
           input$submitter_name, input$submitter_email, input$submitter_notes,
           input$article_type, input$title, input$stressor_name, input$broad_stressor_name, input$specific_stressor_metric,
@@ -358,7 +369,7 @@ submit_relationship_server <- function(id) {
         ))
         
         new_staging_id <- res$staging_id
-
+        
         # 2. Insert into staging_csv_data (Only if a valid CSV was provided)
         if (csv_res$valid && nrow(csv_res$data) > 0) {
           df_csv <- csv_res$data
@@ -367,7 +378,7 @@ submit_relationship_server <- function(id) {
           names(df_csv) <- gsub("\\.", "_", names(df_csv))
           dbAppendTable(db_conn, "staging_csv_data", df_csv)
         }
-
+        
         show_success_modal(session, "Submission Successful", "Thank you! Your relationship has been added to our staging queue for administrative review.")
         shinyjs::reset(ns("submit_relationship_form"))
         
@@ -376,7 +387,7 @@ submit_relationship_server <- function(id) {
         smtp_port <- as.integer(Sys.getenv("SMTP_PORT"))
         smtp_from <- Sys.getenv("SMTP_FROM")
         admin_to <- Sys.getenv("ADMIN_EMAIL")
-
+        
         if (nzchar(smtp_host) && nzchar(smtp_from) && nzchar(admin_to)) {
           if (requireNamespace("emayili", quietly = TRUE) && requireNamespace("promises", quietly = TRUE)) {
             
@@ -386,13 +397,13 @@ submit_relationship_server <- function(id) {
               "Title: ", input$title, "\n\n",
               "Please log into the Salmonid e-Library and check the Admin Review Queue to approve or reject this submission."
             )
-
+            
             email_env <- emayili::envelope() %>%
               emayili::from(smtp_from) %>%
               emayili::to(admin_to) %>%
               emayili::subject("New SRF Submission - Admin Review Required") %>%
               emayili::text(email_text)
-
+            
             promises::future_promise({
               smtp <- emayili::server(host = smtp_host, port = smtp_port, helo = "noaa.gov")
               smtp(email_env)

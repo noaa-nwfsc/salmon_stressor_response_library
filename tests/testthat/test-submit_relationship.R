@@ -16,11 +16,19 @@ find_module_file <- function(filename) {
   return(NULL)
 }
 
-# 1. Source the actual module file so covr tracks it
-module_file <- find_module_file("submit_relationship.R")
-if (!is.null(module_file)) {
-  source(module_file, local = FALSE)
+find_project_root <- function() {
+  if (file.exists("global.R")) return(getwd())
+  if (file.exists("../../global.R")) return(normalizePath("../.."))
+  "."
 }
+
+# 1. Source the actual module file from project root so nested module sources resolve
+proj_root <- find_project_root()
+withr::with_dir(proj_root, {
+  if (file.exists("modules/submit_relationship.R")) {
+    source("modules/submit_relationship.R", local = FALSE)
+  }
+})
 
 test_that("submit_relationship_ui renders form and input elements cleanly", {
   if (exists("submit_relationship_ui")) {

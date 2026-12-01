@@ -17,8 +17,7 @@
 }
 
 /* Compact form controls */
-.form-control,
-.selectpicker {
+.form-control {
   padding: 4px 8px !important;
   font-size: 13px !important;
 }
@@ -36,18 +35,9 @@ label,
   margin-bottom: 10px;
 }
 
-/* Limit dropdown height and enable scroll */
-.dropdown-menu.inner {
-  max-height: 150px !important;
-  overflow-y: auto !important;
-}
-
 textarea.form-control {
   font-size: 14px;
   min-height: 150px;
-}
-.shiny-input-container {
-  margin-bottom: 10px;
 }
 
 body {
@@ -85,12 +75,13 @@ label,
   font-family: 'Segoe UI', 'Arial', sans-serif;
 }
 
-.navbar-default .navbar-nav > li > a,
-.navbar-default .navbar-brand {
+/* Bootstrap 5 Navbar Overrides */
+.navbar .nav-link,
+.navbar .navbar-brand {
   color: var(--primary-color) !important;
 }
 
-.navbar-default {
+.navbar {
   border-bottom: 3px solid var(--accent-color);
 }
 
@@ -104,10 +95,27 @@ label,
 .btn-primary:hover,
 .btn-success:hover {
   background-color: var(--primary-hover);
+  border-color: var(--primary-hover);
+  color: #ffffff;
+}
+
+/* Global WCAG AA contrast fix for .btn-info */
+.btn-info {
+  background-color: #1b809e;
+  border-color: #1b809e;
+  color: #ffffff;
+}
+
+.btn-info:hover,
+.btn-info:focus {
+  background-color: #15657d;
+  border-color: #15657d;
+  color: #ffffff;
 }
 
 .well,
-.panel {
+.panel,
+.card {
   background-color: #ffffff;
   border-left: 4px solid var(--primary-color);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
@@ -124,7 +132,8 @@ label,
 }
 
 .checkbox label,
-.radio label {
+.radio label,
+.form-check-label {
   font-weight: 500;
   font-size: 15px;
 }
@@ -133,7 +142,7 @@ label,
   background-color: #f0fdff;
 }
 
-.dropdown-menu > li > a:hover {
+.dropdown-menu .dropdown-item:hover {
   background-color: var(--accent-color);
   color: var(--primary-hover);
 }
@@ -165,7 +174,6 @@ input[type='text'],
 input[type='number'],
 .selectize-input,
 .form-control,
-.picker__input,
 .shiny-input-container {
   font-size: 13px;
   padding: 5px 8px;
@@ -190,6 +198,7 @@ label,
 .shiny-input-container {
   margin-bottom: 8px;
 }
+
 .paper-card {
   background-color: #ffffff;
   border: 1px solid #e0e0e0;
@@ -257,7 +266,7 @@ label,
   position: absolute;
   top: 15px;
   right: 15px;
-  background-color: var(--light-bg); 
+  background-color: var(--light-bg);
   color: var(--primary-hover);
   border: 1px solid var(--accent-color);
   padding: 4px 10px;

@@ -16,11 +16,19 @@ find_module_file <- function(filename) {
   return(NULL)
 }
 
-# 1. Source the actual module file so covr instruments it
-module_file <- find_module_file("edit_article.R")
-if (!is.null(module_file)) {
-  source(module_file, local = FALSE)
+find_project_root <- function() {
+  if (file.exists("global.R")) return(getwd())
+  if (file.exists("../../global.R")) return(normalizePath("../.."))
+  "."
 }
+
+# 1. Source the actual module file from project root so nested module sources resolve
+proj_root <- find_project_root()
+withr::with_dir(proj_root, {
+  if (file.exists("modules/edit_article.R")) {
+    source("modules/edit_article.R", local = FALSE)
+  }
+})
 
 test_that("edit_article_ui renders modal and form elements cleanly", {
   if (exists("edit_article_ui")) {
