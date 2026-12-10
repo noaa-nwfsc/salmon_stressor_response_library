@@ -320,3 +320,21 @@ table {
 .progress {
   margin-bottom: 0;
 }
+
+/* Modal overflow & table containment */
+.modal-body {
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
+.modal-body table {
+  max-width: 100%;
+  width: 100%;
+}
+
+.MathJax_Display,
+mjx-container {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
