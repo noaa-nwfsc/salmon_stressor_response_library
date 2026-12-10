@@ -362,7 +362,7 @@ render_article_server <- function(input, output, session, paper_id, paper_row, d
 
     curve_info <- data.frame(curve.id = curve_ids_in_order, stringsAsFactors = FALSE)
 
-    curve_info$label <- if (length(stressor_value_idx) == 1) {
+    curve_info$full_label <- if (length(stressor_value_idx) == 1) {
       vapply(curve_info$curve.id, function(cid) {
         rows <- df[[curve_id_idx]] == cid
         vals <- df[[stressor_value_idx]][rows]
@@ -372,6 +372,11 @@ render_article_server <- function(input, output, session, paper_id, paper_row, d
     } else {
       as.character(curve_info$curve.id)
     }
+
+    # Truncate long legend labels so they don't crush the plot; full text stays in hovertext
+    curve_info$label <- vapply(curve_info$full_label, function(lbl) {
+      if (nchar(lbl) > 45) paste0(substr(lbl, 1, 42), "...") else lbl
+    }, character(1))
   }
 
   # ── Render table ───────────────────────────────────────────────────────────
@@ -468,6 +473,11 @@ render_article_server <- function(input, output, session, paper_id, paper_row, d
         subset_df <- df[curve_rows, ]
         x_curve <- subset_df[[x_idx]]
         y_curve <- subset_df[[y_idx]]
+        hover_txt <- paste0(
+          curve_info$full_label[i], "<br>",
+          stressor_label, ": ", x_curve, "<br>",
+          response_label, ": ", y_curve
+        )
 
         # Get settings dynamically
         settings <- get_plot_settings(subset_df, x_curve)
@@ -477,7 +487,9 @@ render_article_server <- function(input, output, session, paper_id, paper_row, d
           p <- p %>% add_trace(
             x = x_curve, y = y_curve,
             type = "bar",
-            name = curve_info$label[i]
+            name = curve_info$label[i],
+            text = hover_txt,
+            hoverinfo = "text"
           )
         } else {
           p <- p %>% add_trace(
@@ -485,18 +497,31 @@ render_article_server <- function(input, output, session, paper_id, paper_row, d
             type = "scatter",
             mode = settings$mode, 
             name = curve_info$label[i],
+            text = hover_txt,
+            hoverinfo = "text",
             marker = list(size = 6),
-            line = if(settings$mode == "lines+markers") list(width = 2) else NULL
+            line = if (settings$mode == "lines+markers") list(width = 2) else NULL
           )
         }
       }
 
       p <- p %>% layout(
-        title = paste("Interactive Plot for", response_name, "vs", stressor_name),
+        title = list(
+          text = paste0("Interactive Plot for ", response_name, "<br>vs ", stressor_name),
+          font = list(size = 15)
+        ),
         xaxis = list(title = stressor_label),
         yaxis = list(title = response_label),
         hovermode = "closest",
-        barmode = "group"
+        barmode = "group",
+        legend = list(
+          orientation = "h",
+          x = 0,
+          y = -0.22,
+          xanchor = "left",
+          yanchor = "top"
+        ),
+        margin = list(t = 70, b = 120, l = 70, r = 30)
       )
     } else {
       x_vals <- df[[x_idx]]
@@ -512,21 +537,29 @@ render_article_server <- function(input, output, session, paper_id, paper_row, d
           type = "bar"
         ) %>%
           layout(
-            title = paste("Interactive Plot for", response_name, "vs", stressor_name),
+            title = list(
+              text = paste0("Interactive Plot for ", response_name, "<br>vs ", stressor_name),
+              font = list(size = 15)
+            ),
             xaxis = list(title = stressor_label),
-            yaxis = list(title = response_label)
+            yaxis = list(title = response_label),
+            margin = list(t = 70, b = 60, l = 70, r = 30)
           )
       } else {
         plot_ly(
           x = x_vals, y = y_vals,
           type = "scatter", mode = settings$mode,
-          line = if(settings$mode == "lines+markers") list(color = "blue", width = 2) else NULL, 
+          line = if (settings$mode == "lines+markers") list(color = "blue", width = 2) else NULL, 
           marker = list(size = 6)
         ) %>%
           layout(
-            title = paste("Interactive Plot for", response_name, "vs", stressor_name),
+            title = list(
+              text = paste0("Interactive Plot for ", response_name, "<br>vs ", stressor_name),
+              font = list(size = 15)
+            ),
             xaxis = list(title = stressor_label),
-            yaxis = list(title = response_label)
+            yaxis = list(title = response_label),
+            margin = list(t = 70, b = 60, l = 70, r = 30)
           )
       }
     }
