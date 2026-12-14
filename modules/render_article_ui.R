@@ -95,13 +95,16 @@ render_article_ui <- function(article_id, data) {
         tagList(
           br(), br(),
           strong("SRF Formula"), br(),
-          withMathJax(div(
-            if ("srf_formula" %in% names(article) && !is.na(article$srf_formula) && trimws(article$srf_formula) != "") {
-              article$srf_formula
-            } else {
-              em("No formula provided for this article.")
-            }
-          ))
+          div(
+            style = "overflow-x: auto; max-width: 100%; padding-bottom: 6px;",
+            withMathJax(div(
+              if ("srf_formula" %in% names(article) && !is.na(article$srf_formula) && trimws(article$srf_formula) != "") {
+                article$srf_formula
+              } else {
+                em("No formula provided for this article.")
+              }
+            ))
+          )
         )
       ))
     ),
@@ -120,7 +123,10 @@ render_article_ui <- function(article_id, data) {
       hidden(div(
         id    = conf_id,
         style = "font-size:1.1em;",
-        tableOutput(paste0("confidence_table_", article_id))
+        div(
+          class = "table-responsive",
+          tableOutput(paste0("confidence_table_", article_id))
+        )
       ))
     ),
 
@@ -156,7 +162,11 @@ render_article_ui <- function(article_id, data) {
       hidden(div(
         id    = csv_id,
         style = "font-size:1.1em;",
-        tableOutput(paste0("csv_table_", article_id))
+        div(
+          class = "table-responsive",
+          style = "max-height: 400px; overflow-y: auto;",
+          tableOutput(paste0("csv_table_", article_id))
+        )
       ))
     ),
 
@@ -174,7 +184,7 @@ render_article_ui <- function(article_id, data) {
       hidden(div(
         id    = plot_id,
         style = "font-size:1.1em;",
-        plotlyOutput(paste0("interactive_plot_", article_id))
+        plotlyOutput(paste0("interactive_plot_", article_id), height = "500px")
       ))
     )
   )
