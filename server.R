@@ -122,9 +122,6 @@ server <- function(input, output, session) {
 
     # 2. Visually uncheck all rendered article checkboxes immediately
     shinyjs::runjs("$('.article-select-checkbox').prop('checked', false);")
-
-    # 3. Uncheck the master "Select All" box if it is checked
-    updateCheckboxInput(session, "select_all", value = FALSE)
   }, ignoreInit = TRUE)
 
   # ── Trigger the Overlay Modal ──────────────────────────────────────────────
