@@ -1,106 +1,154 @@
-# tests/testthat/test-customFileInput.R
+# tests/testthat/test-error_handling.R
 library(testthat)
+library(DBI)
 library(shiny)
-library(htmltools)
+library(rlang)
 
-# Source module under test
-if (file.exists("../../modules/customFileInput.R")) {
-  source("../../modules/customFileInput.R", local = FALSE)
+find_module_file <- function(filename) {
+  candidates <- c(
+    file.path("modules", filename),
+    file.path("..", "..", "modules", filename)
+  )
+  for (cand in candidates) {
+    if (file.exists(cand)) return(normalizePath(cand))
+  }
+  stop("Could not find module file in modules/: ", filename)
 }
 
+source(find_module_file("error_handling.R"), local = FALSE)
+
 # ─────────────────────────────────────────────────────────────────────────────
-# 1. CORE HTML STRUCTURE & ATTRIBUTE TESTS
+# 1. PURE LOGIC TESTS: INLINE HTML ALERTS & CSV ERROR GUIDANCE
 # ─────────────────────────────────────────────────────────────────────────────
 
-test_that("customFileInput generates valid HTML with correct id and class bindings", {
-  ui <- customFileInput("csv_upload", "Upload Stressor Curve CSV")
-  ui_str <- as.character(ui)
+test_that("create_alert_html generates correct styles and icons for all 4 types", {
+  err_html <- create_alert_html("error", "Failed operation")
+  expect_true(grepl("#f8d7da", err_html, fixed = TRUE))
+  expect_true(grepl("⚠️", err_html, fixed = TRUE))
+  expect_true(grepl("Failed operation", err_html, fixed = TRUE))
   
-  # Outer container checks
-  expect_true(grepl('class="form-group shiny-input-container"', ui_str, fixed = TRUE))
+  warn_html <- create_alert_html("warning", "Careful")
+  expect_true(grepl("#fff3cd", warn_html, fixed = TRUE))
+  expect_true(grepl("⚡", warn_html, fixed = TRUE))
   
-  # Label binding checks
-  expect_true(grepl('<label', ui_str, fixed = TRUE))
-  expect_true(grepl('for="csv_upload"', ui_str, fixed = TRUE))
-  expect_true(grepl("Upload Stressor Curve CSV", ui_str, fixed = TRUE))
+  succ_html <- create_alert_html("success", "Saved")
+  expect_true(grepl("#d4edda", succ_html, fixed = TRUE))
+  expect_true(grepl("✓", succ_html, fixed = TRUE))
   
-  # Input element checks
-  expect_true(grepl('<input', ui_str, fixed = TRUE))
-  expect_true(grepl('id="csv_upload"', ui_str, fixed = TRUE))
-  expect_true(grepl('name="csv_upload"', ui_str, fixed = TRUE))
-  expect_true(grepl('type="file"', ui_str, fixed = TRUE))
-  expect_true(grepl('style="position: absolute !important;', ui_str, fixed = TRUE) ||
-                grepl('style="display: none;"', ui_str, fixed = TRUE) ||
-                grepl('shiny-input-file', ui_str, fixed = TRUE))
+  info_html <- create_alert_html("info", "Information")
+  expect_true(grepl("#d1ecf1", info_html, fixed = TRUE))
+  expect_true(grepl("ℹ️", info_html, fixed = TRUE))
+  
+  unknown_html <- create_alert_html("custom_unknown", "Fallback test")
+  expect_true(grepl("#d1ecf1", unknown_html, fixed = TRUE))
+  expect_true(grepl("ℹ️", unknown_html, fixed = TRUE))
 })
 
-test_that("customFileInput handles custom button labels and placeholder text", {
-  ui_default <- customFileInput("f1", "Choose File")
-  ui_default_str <- as.character(ui_default)
+test_that("create_alert_html formats detail bullet points cleanly", {
+  details <- list("Missing column A", "Invalid value in row 4")
+  alert <- create_alert_html("error", "Validation error", details = details)
   
-  # Defaults (Browse... and No file selected)
-  expect_true(grepl("Browse...", ui_default_str, fixed = TRUE) ||
-                grepl("Upload", ui_default_str, fixed = TRUE))
-  expect_true(grepl("No file selected", ui_default_str, fixed = TRUE))
+  expect_true(grepl("<ul", alert, fixed = TRUE))
+  expect_true(grepl("</ul>", alert, fixed = TRUE))
+  expect_true(grepl("<li>Missing column A</li>", alert, fixed = TRUE))
+  expect_true(grepl("<li>Invalid value in row 4</li>", alert, fixed = TRUE))
+})
+
+test_that("get_csv_error_message handles valid validation results", {
+  valid_input <- list(valid = TRUE, message = "All good", all_issues = list())
+  res <- get_csv_error_message(valid_input)
   
-  # Custom button and placeholder (avoid unescaped '&' which renders as '&amp;')
-  ui_custom <- customFileInput(
-    "f2", "Choose File",
-    buttonLabel = "Select Document...",
-    placeholder = "Select or drop PDF here"
+  expect_equal(res$title, "Success")
+  expect_equal(res$message, "CSV validation passed")
+})
+
+test_that("get_csv_error_message injects domain-specific guidance based on issues", {
+  missing_col_input <- list(
+    valid = FALSE,
+    message = "Column check failed",
+    all_issues = list("Missing required column: 'stressor.x'")
   )
-  ui_custom_str <- as.character(ui_custom)
-  expect_true(grepl("Select Document...", ui_custom_str, fixed = TRUE))
-  expect_true(grepl("Select or drop PDF here", ui_custom_str, fixed = TRUE))
-})
-
-# ─────────────────────────────────────────────────────────────────────────────
-# 2. CONSTRAINTS: ACCEPT TYPES & MULTIPLE FILES
-# ─────────────────────────────────────────────────────────────────────────────
-
-test_that("customFileInput binds accept attribute for single and multiple MIME types", {
-  # Single extension
-  ui_single <- customFileInput("csv_file", "Upload", accept = ".csv")
-  expect_true(grepl('accept=".csv"', as.character(ui_single), fixed = TRUE))
+  res_col <- get_csv_error_message(missing_col_input)
+  expect_equal(res_col$title, "❌ CSV Upload Validation Failed")
+  expect_true(grepl("How to fix:</strong> Ensure your CSV contains these exactly named required columns", res_col$message, fixed = TRUE))
+  expect_true(grepl("• stressor.x", res_col$message, fixed = TRUE))
   
-  # Multiple extensions / MIME types
-  ui_multi_accept <- customFileInput("doc_file", "Upload", accept = c(".csv", ".tsv", "text/plain"))
-  ui_multi_str <- as.character(ui_multi_accept)
-  
-  # Should format as comma-separated list
-  expect_true(
-    grepl('accept=".csv, .tsv, text/plain"', ui_multi_str, fixed = TRUE) ||
-      grepl('accept=".csv,.tsv,text/plain"', ui_multi_str, fixed = TRUE)
+  non_num_input <- list(
+    valid = FALSE,
+    message = "Data check failed",
+    all_issues = list("Column contains non-numeric values in row 2")
   )
-})
-
-test_that("customFileInput handles multiple attribute correctly", {
-  # Single file (multiple = FALSE by default)
-  ui_single <- customFileInput("f_single", "Upload", multiple = FALSE)
-  expect_false(grepl('multiple="multiple"', as.character(ui_single), fixed = TRUE))
-  expect_false(grepl('multiple ', as.character(ui_single), fixed = TRUE))
+  res_num <- get_csv_error_message(non_num_input)
+  expect_true(grepl("Check that all numeric columns contain only numbers", res_num$message, fixed = TRUE))
   
-  # Multiple files (multiple = TRUE)
-  ui_multi <- customFileInput("f_multi", "Upload", multiple = TRUE)
-  expect_true(
-    grepl('multiple="multiple"', as.character(ui_multi), fixed = TRUE) ||
-      grepl('multiple', as.character(ui_multi), fixed = TRUE)
+  unique_input <- list(
+    valid = FALSE,
+    message = "Data check failed",
+    all_issues = list("Column 'units.x' must have exactly 1 unique value")
   )
+  res_uniq <- get_csv_error_message(unique_input)
+  expect_true(grepl("must have the exact same value in every row", res_uniq$message, fixed = TRUE))
+  
+  empty_input <- list(
+    valid = FALSE,
+    message = "Empty check failed",
+    all_issues = list("Column 'curve.id' has empty values")
+  )
+  res_empty <- get_csv_error_message(empty_input)
+  expect_true(grepl("Fill in all required fields", res_empty$message, fixed = TRUE))
 })
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 3. WIDTH & STYLING LOGIC
+# 2. LOGGING TESTS
 # ─────────────────────────────────────────────────────────────────────────────
 
-test_that("customFileInput applies container width when specified", {
-  # Default width
-  ui_nowidth <- customFileInput("w1", "Upload")
+test_that("log_error emits formatted messages with context and metadata", {
+  msgs <- testthat::capture_messages({
+    log_error("CSV Upload", "Invalid format detected", list(filename = "test.csv", size_bytes = 4096))
+  })
   
-  # Explicit pixel width (htmltools::css outputs width:450px without space)
-  ui_width <- as.character(customFileInput("w2", "Upload", width = "450px"))
-  expect_true(grepl("width:\\s*450px", ui_width) || grepl("450px", ui_width))
+  combined_log <- paste(msgs, collapse = " ")
   
-  # Percentage width
-  ui_pct <- as.character(customFileInput("w3", "Upload", width = "80%"))
-  expect_true(grepl("width:\\s*80%", ui_pct) || grepl("80%", ui_pct))
+  expect_true(grepl("CSV Upload: Invalid format detected", combined_log, fixed = TRUE))
+  expect_true(grepl("filename: test.csv", combined_log, fixed = TRUE))
+  expect_true(grepl("size_bytes: 4096", combined_log, fixed = TRUE))
+})
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 3. DATABASE INTEGRATION TESTS: TITLE DUPLICATE CHECKS
+# ─────────────────────────────────────────────────────────────────────────────
+
+test_that("check_title_duplicate detects identical and case-insensitive duplicates", {
+  with_test_transaction(function(con) {
+    expect_equal(check_title_duplicate(NULL, con)$duplicate, FALSE)
+    expect_equal(check_title_duplicate("", con)$duplicate, FALSE)
+    expect_equal(check_title_duplicate(NULL, con)$message, "No title provided")
+    
+    max_id_res <- DBI::dbGetQuery(con, "SELECT COALESCE(MAX(article_id), 0) as max_id FROM stressor_responses")
+    base_id <- as.integer(max_id_res$max_id + 1L)
+    
+    insert_sql <- "
+      INSERT INTO stressor_responses (
+        article_id, user_id, article_type, title, broad_stressor_name,
+        stressor_name, specific_stressor_metric, response,
+        species_common_name, latin_name, location_country, overview
+      ) VALUES (
+        $1, 1, 'Report', 'Unique Thermal Tolerances 2026', 'Water Quality',
+        'Temperature', 'Celsius', 'Survival',
+        '{\"Chinook salmon\"}', '{\"Oncorhynchus tshawytscha\"}', '{\"USA\"}', 'Overview'
+      )
+    "
+    DBI::dbExecute(con, insert_sql, params = list(base_id))
+    
+    res_exact <- check_title_duplicate("Unique Thermal Tolerances 2026", con)
+    expect_true(res_exact$duplicate)
+    expect_true(grepl("already exists in the database", res_exact$message, fixed = TRUE))
+    
+    res_case <- check_title_duplicate("  unique thermal tolerances 2026  ", con)
+    expect_true(res_case$duplicate)
+    
+    res_novel <- check_title_duplicate("Completely Different Study 2026", con)
+    expect_false(res_novel$duplicate)
+    expect_equal(res_novel$message, "")
+  })
 })

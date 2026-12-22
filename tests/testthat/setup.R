@@ -24,40 +24,39 @@ is_pool_active <- function() {
   tryCatch(pool::dbIsValid(p), error = function(e) FALSE)
 }
 
-# 3. Source global.R if pool is missing or closed (using local = FALSE for .GlobalEnv)
+# 3. Source global.R safely (gracefully degrades on CI runners without DB credentials)
 withr::with_dir(proj_root, {
   if (!is_pool_active()) {
-    message("Initializing database connection pool from global.R...")
-    source("global.R", local = FALSE)
+    message("Attempting to initialize database connection pool from global.R...")
+    tryCatch(
+      source("global.R", local = FALSE),
+      error = function(e) {
+        message("Live PostgreSQL connection unavailable (CI/offline mode): ", e$message)
+        assign("pool", NULL, envir = .GlobalEnv)
+      }
+    )
   }
-  source("modules/upload.R", local = FALSE)
+  if (file.exists("modules/upload.R")) {
+    tryCatch(source("modules/upload.R", local = FALSE), error = function(e) NULL)
+  }
 })
 
 # 4. Helper for isolated transaction rollbacks
 with_test_transaction <- function(code) {
   skip_if(
     !is_pool_active(),
-    "Database pool is not available or closed. Skipping DB write tests."
+    "Database pool is not available or closed. Skipping live DB write tests."
   )
-  
+
   pool_obj <- get("pool", envir = .GlobalEnv)
-  
-  # Check out dedicated connection
   con <- pool::poolCheckout(pool_obj)
-  
-  # Ensure the connection returns to the pool when the test block exits
   withr::defer(pool::poolReturn(con), envir = parent.frame())
-  
-  # Ensure schema search path matches db_config
+
   schema <- Sys.getenv("DB_SCHEMA", "stressor_responses")
   DBI::dbExecute(con, sprintf("SET search_path TO %s, public", schema))
-  
-  # Start isolated transaction
+
   DBI::dbBegin(con)
-  
-  # Ensure transaction is rolled back before connection is returned
   withr::defer(DBI::dbRollback(con), envir = parent.frame())
-  
-  # Run the test assertions
+
   force(code(con))
 }

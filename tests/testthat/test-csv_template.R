@@ -1,10 +1,21 @@
 # tests/testthat/test-csv_template.R
 library(testthat)
 
-# Source the modules under test
-source("../../modules/csv_template.R", local = FALSE)
-if (file.exists("../../modules/csv_validation.R")) {
-  source("../../modules/csv_validation.R", local = FALSE)
+find_module_file <- function(filename) {
+  candidates <- c(
+    file.path("modules", filename),
+    file.path("..", "..", "modules", filename)
+  )
+  for (cand in candidates) {
+    if (file.exists(cand)) return(normalizePath(cand))
+  }
+  stop("Could not find module file in modules/: ", filename)
+}
+
+source(find_module_file("csv_template.R"), local = FALSE)
+if (file.exists(file.path("modules", "csv_validation.R")) ||
+    file.exists(file.path("..", "..", "modules", "csv_validation.R"))) {
+  source(find_module_file("csv_validation.R"), local = FALSE)
 }
 
 # ─────────────────────────────────────────────────────────────────────────────

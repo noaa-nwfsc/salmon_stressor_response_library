@@ -13,6 +13,9 @@ This e-Library will:
 
 ## Getting Started
 
+**Live Web Application:** [Launch the Pacific Salmonid Stressor-Response eLibrary](https://connect.fisheries.noaa.gov/salmon_stressor_response_library/)  
+**Companion Publication:** [Read the *CJFAS* Journal Article](https://doi.org/10.1139/cjfas-2026-0073)
+
 New users can immediately begin exploring the database without an account:
 1. Navigate to the **Topics Covered** tab to view an aggregated summary of available species, life stages, locations, and stressors currently in the database.
 2. Go to the **SRF Dashboard** and use the filters to find relationships.
