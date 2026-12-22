@@ -6,9 +6,12 @@ render_papers_server <- function(output, paginated_data, input, session, selecte
 
     format_field <- function(label, val, bold = FALSE) {
       display <- ifelse(is.null(val) || length(val) == 0 || is.na(val) || val == "NA" || val == "N/A", "", val)
-      if (display == "") return("")
+      if (display == "") {
+        return("")
+      }
       label_span <- sprintf("<span class='metadata-light' style='color: #666;'>%s:</span> ", htmltools::htmlEscape(label))
       value_span <- sprintf("<span class='metadata-bold' style='color: #222; font-weight: 500;'>%s</span>", htmltools::htmlEscape(display))
+
       sprintf("<div class='paper-meta-item' style='margin-bottom: 6px; line-height: 1.3;'>%s%s</div>", label_span, value_span)
     }
 
@@ -19,11 +22,13 @@ render_papers_server <- function(output, paginated_data, input, session, selecte
       ))
     }
 
+    # Remove rows where all values are NA
     data_to_display <- data_to_display[rowSums(is.na(data_to_display)) != ncol(data_to_display), ]
 
     tagList(
       lapply(seq_len(nrow(data_to_display)), function(i) {
         paper <- data_to_display[i, ]
+
         art_id_str  <- as.character(paper$article_id)
         checkbox_id <- paste0("select_article_", art_id_str)
         badge_id    <- paste0("card_badge_", art_id_str)
@@ -44,7 +49,7 @@ render_papers_server <- function(output, paginated_data, input, session, selecte
             paste("Entry by:", contributor)
           ),
 
-          # 2. THE CHECKBOX (Preserves checked state & fires immediately without observer leaks)
+          # 2. THE CHECKBOX
           div(
             class = "paper-checkbox-container",
             tags$div(
@@ -79,6 +84,8 @@ render_papers_server <- function(output, paginated_data, input, session, selecte
           # 3. THE MAIN CONTENT
           div(
             class = "paper-content",
+
+            # Title Button
             div(
               style = "margin-bottom: 15px; width: 100%; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px;",
               tags$button(
@@ -95,9 +102,12 @@ render_papers_server <- function(output, paginated_data, input, session, selecte
               )
             ),
 
+            # Sectioned Metadata Layout
             fluidRow(
               id = meta_id,
               style = "font-size: 0.95em;",
+
+              # Section 1: Biological & Study Info
               column(4,
                 div(style = "border-right: 1px solid #eaeaea; padding-right: 15px; height: 100%;",
                   tags$strong("Biological Profile:", style = "color: #5577ab; display: block; border-bottom: 1px solid #eaeaea; padding-bottom: 4px; margin-bottom: 10px; text-transform: uppercase; font-size: 0.85em; letter-spacing: 0.5px;"),
@@ -108,6 +118,8 @@ render_papers_server <- function(output, paginated_data, input, session, selecte
                   HTML(format_field("Activity", paper$activity))
                 )
               ),
+
+              # Section 2: Stressor Details
               column(4,
                 div(style = "border-right: 1px solid #eaeaea; padding-left: 5px; padding-right: 15px; height: 100%;",
                   tags$strong("Stressor & Response:", style = "color: #5577ab; display: block; border-bottom: 1px solid #eaeaea; padding-bottom: 4px; margin-bottom: 10px; text-transform: uppercase; font-size: 0.85em; letter-spacing: 0.5px;"),
@@ -116,6 +128,8 @@ render_papers_server <- function(output, paginated_data, input, session, selecte
                   HTML(format_field("Response", paper$response))
                 )
               ),
+
+              # Section 3: Location
               column(4,
                 div(style = "padding-left: 5px; height: 100%;",
                   tags$strong("Location:", style = "color: #5577ab; display: block; border-bottom: 1px solid #eaeaea; padding-bottom: 4px; margin-bottom: 10px; text-transform: uppercase; font-size: 0.85em; letter-spacing: 0.5px;"),
@@ -131,17 +145,5 @@ render_papers_server <- function(output, paginated_data, input, session, selecte
       })
     )
   })
-
-  # Sync visible checkboxes & reactive selection state with "Select All"
-  observeEvent(input$select_all, {
-    ids <- as.character(paginated_data()$article_id)
-    current <- selected_articles()
-    if (isTRUE(input$select_all)) {
-      selected_articles(unique(c(current, ids)))
-    } else {
-      selected_articles(setdiff(current, ids))
-    }
-    session$sendCustomMessage("sync_article_checkboxes", list(ids = as.list(ids), checked = isTRUE(input$select_all)))
-  }, ignoreInit = TRUE)
 }
 # nolint end
