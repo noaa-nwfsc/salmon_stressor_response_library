@@ -21,6 +21,21 @@ if (requireNamespace("future", quietly = TRUE)) {
   warning("Package 'future' not installed; async tasks will not run in background. Install 'future' to enable async behaviors.")
 }
 
+# Initialize all variables with empty vectors BEFORE DB connection check
+# so UI modules always find them even in offline/CI environments
+stressor_names <- character(0)
+stressor_metrics <- character(0)
+species_names <- character(0)
+life_stages <- character(0)
+activities <- character(0)
+latin_name <- character(0)
+article_types <- character(0)
+location_countries <- character(0)
+location_states_provinces <- character(0)
+location_watersheds_labs <- character(0)
+location_rivers_creeks <- character(0)
+broad_stressor_names <- character(0)
+
 # Connect to Postgres database
 db_config <- list(
   host = Sys.getenv("DB_HOST", "localhost"),
@@ -44,7 +59,7 @@ pool <- dbPool(
   dbname = db_config$dbname,
   user = db_config$user,
   password = db_config$password,
-  minSize = 1, # todo: ask Jim if there is preferred min/max sizes
+  minSize = 1,
   maxSize = 5
 )
 
@@ -62,20 +77,6 @@ tryCatch(
   }
 )
 
-# initialize all variables with empty vectors in case loading data fails
-stressor_names <- character(0)
-stressor_metrics <- character(0)
-species_names <- character(0)
-life_stages <- character(0)
-activities <- character(0)
-latin_name <- character(0)
-article_types <- character(0)
-location_countries <- character(0)
-location_states_provinces <- character(0)
-location_watersheds_labs <- character(0)
-location_rivers_creeks <- character(0)
-broad_stressor_names <- character(0)
-
 # Check if the `stressor_responses` table exists
 table_exists <- dbExistsTable(pool, Id(schema = db_config$schema, table = "stressor_responses"))
 
@@ -84,7 +85,7 @@ if (table_exists) {
     {
       # query with schema prefix
       data <- dbGetQuery(pool, sprintf("SELECT * FROM %s.stressor_responses", db_config$schema))
-
+      
       # Extract unique values for original dropdowns
       stressor_names <- sort(unique(na.omit(data$stressor_name)))
       stressor_metrics <- sort(unique(na.omit(data$specific_stressor_metric)))
@@ -98,7 +99,7 @@ if (table_exists) {
       location_watersheds_labs <- sort(unique(na.omit(data$location_watershed_lab)))
       location_rivers_creeks <- sort(unique(na.omit(data$location_river_creek)))
       broad_stressor_names <- sort(unique(na.omit(data$broad_stressor_name)))
-
+      
       message(sprintf("Loaded %d records from database.", nrow(data)))
     },
     error = function(e) {
@@ -111,7 +112,7 @@ if (table_exists) {
 
 # Safely close the pool when the R process shuts down globally
 onStop(function() {
-  if (exists("pool")) {
+  if (exists("pool") && !is.null(pool) && inherits(pool, "Pool")) {
     poolClose(pool)
     cat("db connection pool closed globally.\n")
   }
